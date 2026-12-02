@@ -47,6 +47,7 @@ import LeadTileDetails from "@/components/campaigns/LeadTileDetails";
 import ResponseTimeCard from "@/components/campaigns/ResponseTimeCard";
 import LeadSourcesCard from "@/components/campaigns/LeadSourcesCard";
 import RecentlyDeletedPanel from "@/components/campaigns/RecentlyDeletedPanel";
+import SummaryCard from "@/components/campaigns/SummaryCard";
 import CallOutcomePicker, {
   LastCallLine,
   type CallLogInput,
@@ -118,6 +119,34 @@ const TIER_HINTS: Record<LeadScope, Record<string, string>> = {
     medium: "Replied, but no strong sign yet — keep it going",
     low: "No reply yet — the AI keeps following up",
   },
+};
+
+/** Dot and bar colours, matching the Hot / Warm / Cool / Cold badges in the table. */
+const BAND_DOTS: Record<string, string> = {
+  hot: "bg-success-500",
+  warm: "bg-warning-400",
+  cool: "bg-blue-light-400",
+  cold: "bg-gray-400",
+};
+
+/** Two or three words under each count; the full hint is the tooltip. */
+const BAND_SHORT_HINTS: Record<string, string> = {
+  hot: "Ready to talk",
+  warm: "Comparing options",
+  cool: "Just curious",
+  cold: "Only browsing",
+};
+
+/** Blues, like the tier badges, so they cannot be read as interest colours. */
+const TIER_DOTS: Record<string, string> = {
+  high: "bg-brand-600",
+  medium: "bg-brand-300",
+  low: "bg-gray-400",
+};
+
+const TIER_SHORT_HINTS: Record<LeadScope, Record<string, string>> = {
+  replied: { high: "Call first", medium: "Keep it warm", low: "Usually an opt-out" },
+  all: { high: "Call first", medium: "Keep it going", low: "No reply yet" },
 };
 
 const STAGE_HINTS: Record<string, string> = {
@@ -690,99 +719,75 @@ export default function LeadsPage() {
         />
       ) : null}
 
-      {/* Interest, counted by the same function as Messages' "Hot" over every
-          lead who replied, so the two screens show the same number. Whatever
-          the period: a score is where a lead stands now. */}
-      <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">
-        Interest — how keen they are to rent or buy. All leads, every period; the same Hot count
-        as Messages.
-        {(counts.interest_unscored ?? 0) > 0
-          ? ` ${counts.interest_unscored} not scored yet.`
-          : ""}
-      </p>
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {INTEREST_BANDS.map((name) => {
-          const active = band === name;
-          return (
-            <button
-              key={name}
-              type="button"
-              onClick={() => {
-                setBand(active ? "" : name);
-                setOffset(0);
-                if (!active) {
-                  setScope("replied");
-                  requestAnimationFrame(() =>
-                    tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-                  );
-                }
-              }}
-              className={`rounded-2xl border p-4 text-left transition ${
-                active
-                  ? "border-brand-500 bg-brand-50 dark:bg-brand-500/10"
-                  : "border-gray-200 bg-white hover:border-brand-300 dark:border-gray-800 dark:bg-white/[0.03]"
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <Badge color={bandBadgeColor(name)} size="sm">
-                  {BAND_LABELS[name]}
-                </Badge>
-                <span className="text-lg font-semibold text-gray-800 dark:text-white/90">
-                  {counts[`interest_${name}`] ?? 0}
-                </span>
-              </div>
-              <p className="mt-1.5 text-[11px] leading-snug text-gray-500">{BAND_HINTS[name]}</p>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Engagement, not interest: how much they reply. Said in a line, because
-          "Very active" beside a Cold score is correct and should not look like
-          a contradiction. */}
-      <p className="mb-2 text-xs text-gray-500 dark:text-gray-400">
-        Engagement — how much they reply. Separate from the interest score (Hot / Warm / Cold)
-        in the table: a chatty lead can still be cold on buying.
-      </p>
-      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {tiers.map((name) => {
-          const active = tier === name;
-          return (
-            <button
-              key={name}
-              type="button"
-              onClick={() => {
-                setFilter(stage, active ? "" : name);
-                // The count covers everyone, so show everyone, and bring the
-                // list into view: the table is below the fold, so the click
-                // otherwise looked like it did nothing.
-                if (!active) {
-                  setScope("all");
-                  requestAnimationFrame(() =>
-                    tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-                  );
-                }
-              }}
-              className={`rounded-2xl border p-4 text-left transition ${
-                active
-                  ? "border-brand-500 bg-brand-50 dark:bg-brand-500/10"
-                  : "border-gray-200 bg-white hover:border-brand-300 dark:border-gray-800 dark:bg-white/[0.03]"
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <Badge color={tierBadgeColor(name)} size="sm">
-                  {tierLabel(name)}
-                </Badge>
-                <span className="text-lg font-semibold text-gray-800 dark:text-white/90">
-                  {counts[name] ?? 0}
-                </span>
-              </div>
-              <p className="mt-1.5 text-[11px] leading-snug text-gray-500">
-                {tierHints[name] || ""}
-              </p>
-            </button>
-          );
-        })}
+      {/* Two cards side by side: how keen the leads are (interest score) and how
+          much they reply (engagement). Kept apart on purpose: "Very active"
+          beside a Cold score is correct and must not look like a contradiction.
+          Interest is counted by the same function as Messages' "Hot", over the
+          leads in the chosen period; on All time it is Messages' count exactly. */}
+      <div className="mb-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <SummaryCard
+          title="How keen are your leads?"
+          note={
+            period === "all"
+              ? "Interest score, all leads — the same Hot count as Messages."
+              : `Interest score of ${periodLabel.toLowerCase()}'s leads, as they stand now.`
+          }
+          total={INTEREST_BANDS.reduce((sum, name) => sum + (counts[`interest_${name}`] ?? 0), 0)}
+          extra={
+            (counts.interest_unscored ?? 0) > 0
+              ? `${counts.interest_unscored} not scored yet`
+              : undefined
+          }
+          segments={INTEREST_BANDS.map((name) => ({
+            key: name,
+            label: BAND_LABELS[name],
+            count: counts[`interest_${name}`] ?? 0,
+            hint: BAND_SHORT_HINTS[name],
+            title: BAND_HINTS[name],
+            dot: BAND_DOTS[name],
+            active: band === name,
+            onClick: () => {
+              const active = band === name;
+              setBand(active ? "" : name);
+              setOffset(0);
+              if (!active) {
+                setScope("replied");
+                requestAnimationFrame(() =>
+                  tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                );
+              }
+            },
+          }))}
+          columns="grid-cols-2 sm:grid-cols-4"
+        />
+        <SummaryCard
+          title="How much do they reply?"
+          note="Engagement — separate from interest: a chatty lead can still be cold on buying."
+          total={tiers.reduce((sum, name) => sum + (counts[name] ?? 0), 0)}
+          segments={tiers.map((name) => ({
+            key: name,
+            label: tierLabel(name),
+            count: counts[name] ?? 0,
+            hint: TIER_SHORT_HINTS[scope][name] ?? "",
+            title: tierHints[name] || "",
+            dot: TIER_DOTS[name] ?? "bg-gray-400",
+            active: tier === name,
+            onClick: () => {
+              const active = tier === name;
+              setFilter(stage, active ? "" : name);
+              // The count covers everyone, so show everyone, and bring the list
+              // into view: the table is below the fold, so the click otherwise
+              // looked like it did nothing.
+              if (!active) {
+                setScope("all");
+                requestAnimationFrame(() =>
+                  tableRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
+                );
+              }
+            },
+          }))}
+          columns="grid-cols-3"
+        />
       </div>
 
       <div
