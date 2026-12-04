@@ -42,6 +42,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import PageBreadcrumb from "@/components/common/PageBreadCrumb";
+import CallNowCards from "@/components/campaigns/CallNowCards";
 import CustomerProfileDrawer from "@/components/campaigns/CustomerProfileDrawer";
 import LeadTileDetails from "@/components/campaigns/LeadTileDetails";
 import ResponseTimeCard from "@/components/campaigns/ResponseTimeCard";
@@ -594,70 +595,26 @@ export default function LeadsPage() {
           : null}
       </p>
 
-      {/* Call now: the people owed a phone call, at the top because the next
-          action is a call, not reading analytics. The counts follow below. */}
-      <h2 className="mb-2 text-sm font-semibold text-gray-800 dark:text-white/90">Call now</h2>
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {/* First card: everyone here was promised a phone call by the assistant,
-            so this is the one number on the page that represents work already
-            owed to a customer. The other three counts are the same kind of
-            button — click one to list those people. */}
-        <button
-          type="button"
-          onClick={() => toggleTile("waiting")}
-          aria-expanded={headlineActive.waiting}
-          aria-controls="lead-tile-details"
-          className={`rounded-2xl border p-5 text-left transition ${
-            headlineActive.waiting
-              ? "border-brand-500 bg-brand-50 dark:bg-brand-500/10"
-              : waiting > 0
-                ? "border-amber-300 bg-amber-50 hover:border-amber-400 dark:border-amber-500/40 dark:bg-amber-500/10"
-                : "border-gray-200 bg-white hover:border-brand-300 dark:border-gray-800 dark:bg-white/[0.03]"
-          }`}
-        >
-          <p className="text-2xl font-semibold text-gray-800 dark:text-white/90">
-            {waiting}
-          </p>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-            Waiting for a call
-          </p>
-          <p className="mt-1 text-[11px] leading-snug text-gray-400">
-            {headlineActive.waiting
-              ? "Listed below — click to close"
-              : waiting > 0
-                ? period === "all"
-                  ? "Agreed to a callback — click to see who"
-                  : // The one number on this row the period does not touch.
-                    "Agreed to a callback — every period, not just this one"
-                : "Nobody is waiting to be phoned"}
-          </p>
-        </button>
-        {/* Everyone who replied and has not been phoned — the lead that goes
-            cold while "Waiting for a call" (callback requests only) reads 0. */}
-        <button
-          type="button"
-          onClick={() => toggleTile("needs_call")}
-          aria-expanded={headlineActive.needs_call}
-          aria-controls="lead-tile-details"
-          className={`rounded-2xl border p-5 text-left transition ${
-            headlineActive.needs_call
-              ? "border-brand-500 bg-brand-50 dark:bg-brand-500/10"
-              : needsCall > 0
-                ? "border-error-300 bg-error-50 hover:border-error-400 dark:border-error-500/40 dark:bg-error-500/10"
-                : "border-gray-200 bg-white hover:border-brand-300 dark:border-gray-800 dark:bg-white/[0.03]"
-          }`}
-        >
-          <p className="text-2xl font-semibold text-gray-800 dark:text-white/90">{needsCall}</p>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Needs a call</p>
-          <p className="mt-1 text-[11px] leading-snug text-gray-400">
-            {headlineActive.needs_call
-              ? "Listed below — click to close"
-              : needsCall > 0
-                ? "Replied, never phoned — longest wait first, every period"
-                : "Everyone who replied has been phoned"}
-          </p>
-        </button>
-      </div>
+      {/* Call now: the next people to phone, as cards with Call and Chat, at the
+          top because the next action is a call, not reading analytics. The
+          whole lists ("asked for a call", "never phoned") open below, as before;
+          like their counts, they ignore the period. */}
+      <CallNowCards
+        refreshKey={detailsVersion}
+        waitingCount={waiting}
+        needsCallCount={needsCall}
+        marking={markingId}
+        onSeeAll={(list) => {
+          setOpenTile(list);
+          requestAnimationFrame(() =>
+            document
+              .getElementById("lead-tile-details")
+              ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+          );
+        }}
+        onOpen={setProfileOf}
+        onLogCall={logCall}
+      />
 
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((card) => {
