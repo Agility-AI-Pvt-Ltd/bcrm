@@ -20,7 +20,6 @@ import {
   type MetaConnectionTest,
   type MetaSignupLink,
 } from "@/lib/auth";
-import WhatsAppCallingToggle from "./WhatsAppCallingToggle";
 
 /* Facebook Login for Business, reduced to the three calls this flow makes.
  * The SDK is loaded on click rather than on mount: most visits to this page never
@@ -688,10 +687,6 @@ export default function MetaWhatsAppConnect({ apiKeys, onChange }: Props) {
               </div>
             </div>
           ) : null}
-
-          {/* The call button is a Meta setting on the number; the backend reads and
-              writes it with whichever token this connection holds. */}
-          <WhatsAppCallingToggle />
 
           {/* Reconnect and the setup link are still here, just no longer competing with the
               two things someone visiting a working connection actually came to do. */}
