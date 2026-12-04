@@ -399,6 +399,32 @@ export async function connectWhatsApp(payload: {
   });
 }
 
+/**
+ * Whether customers can call the connected number on WhatsApp, with the AI answering.
+ *
+ * The setting lives at Meta on the number itself (the call button in the chat), so the
+ * backend reads it from there rather than keeping a copy that could disagree.
+ */
+export type WhatsAppCallingState = {
+  connected: boolean;
+  enabled: boolean;
+  // False when this deployment does not answer WhatsApp calls at all.
+  available: boolean;
+  meta_status: string;
+  message: string | null;
+};
+
+export async function getWhatsAppCalling() {
+  return apiFetch<WhatsAppCallingState>("/api/v1/whatsapp-calling");
+}
+
+export async function setWhatsAppCalling(enabled: boolean) {
+  return apiFetch<WhatsAppCallingState>("/api/v1/whatsapp-calling", {
+    method: "PUT",
+    body: JSON.stringify({ enabled }),
+  });
+}
+
 export async function disconnectWhatsApp() {
   return apiFetch<ApiKeysState>("/api/v1/meta/disconnect", { method: "POST" });
 }
