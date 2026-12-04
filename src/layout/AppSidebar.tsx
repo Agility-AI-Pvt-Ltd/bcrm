@@ -32,8 +32,6 @@ type NavItem = {
   path?: string;
   new?: boolean;
   subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
-  /** Shown only in a developer session. */
-  feature?: "vc_v1";
 };
 
 const navItems: NavItem[] = [
@@ -120,14 +118,12 @@ const navItems: NavItem[] = [
     path: "/ai-callback",
   },
   // Flow voice (vc_v1): the prerecorded, flow-based agent, beside AI Callback
-  // rather than inside it, because it is a different agent. Developers only:
-  // it is in testing, so agents never see the entry at all (hidden, not faded).
+  // rather than inside it, because it is a different agent.
   {
     icon: <AudioIcon />,
     name: "Flow Voice",
     path: "/voice-flow",
     new: true,
-    feature: "vc_v1",
   },
   // Where the money went. Top-level because "which portal should I cancel?" is a
   // question a broker asks every month and could not answer at all before.
@@ -180,11 +176,7 @@ const AppSidebar: React.FC = () => {
   const pathname = usePathname();
   const storedUser = useStoredUser();
   const awaitingVerification = isAwaitingVerification(storedUser);
-  const developer = Boolean(storedUser?.acting_developer);
-  const visibleItems = useMemo(
-    () => navItems.filter((nav) => nav.feature !== "vc_v1" || developer),
-    [developer],
-  );
+  const visibleItems = navItems;
   // Sections an agent does not have stay in the menu, faded, and do not open.
   const locked = useCallback(
     (nav: NavItem) => {

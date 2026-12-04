@@ -65,9 +65,11 @@ export const AGENT_PATHS = [
   // WhatsApp Business account, so nobody else can do it for them.
   "/whatsapp-templates",
   "/profile",
-  // Not "/voice-flow": Flow voice (vc_v1) is still in testing and is for
-  // developer sessions only. The sidebar hides it and a typed URL shows the
-  // "not available" panel to everyone else.
+  // Agents run their own AI callbacks: the settings, a test call and the call list.
+  "/ai-callback",
+  // Flow voice (vc_v1). The API still decides who may use it (VC_V1_ENABLED, the
+  // account's vc_v1 grant, VC_V1_AGENTS_ALLOWED); the page shows its reason if not.
+  "/voice-flow",
 ] as const;
 
 const ALWAYS_OPEN = ["/plans"];
