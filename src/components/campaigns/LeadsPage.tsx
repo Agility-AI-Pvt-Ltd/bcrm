@@ -595,27 +595,6 @@ export default function LeadsPage() {
           : null}
       </p>
 
-      {/* Call now: the next people to phone, as cards with Call and Chat, at the
-          top because the next action is a call, not reading analytics. The
-          whole lists ("asked for a call", "never phoned") open below, as before;
-          like their counts, they ignore the period. */}
-      <CallNowCards
-        refreshKey={detailsVersion}
-        waitingCount={waiting}
-        needsCallCount={needsCall}
-        marking={markingId}
-        onSeeAll={(list) => {
-          setOpenTile(list);
-          requestAnimationFrame(() =>
-            document
-              .getElementById("lead-tile-details")
-              ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-          );
-        }}
-        onOpen={setProfileOf}
-        onLogCall={logCall}
-      />
-
       <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((card) => {
           const active = card.key ? headlineActive[card.key] : false;
@@ -746,6 +725,27 @@ export default function LeadsPage() {
           columns="grid-cols-3"
         />
       </div>
+
+      {/* Call now: the next people to phone, as cards with Call and Chat, after
+          the counts and the interest / engagement summary. "See all" opens the
+          whole lists ("asked for a call", "never phoned") in the panel above
+          and scrolls to it; like their counts, they ignore the period. */}
+      <CallNowCards
+        refreshKey={detailsVersion}
+        waitingCount={waiting}
+        needsCallCount={needsCall}
+        marking={markingId}
+        onSeeAll={(list) => {
+          setOpenTile(list);
+          requestAnimationFrame(() =>
+            document
+              .getElementById("lead-tile-details")
+              ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+          );
+        }}
+        onOpen={setProfileOf}
+        onLogCall={logCall}
+      />
 
       <div
         ref={tableRef}
