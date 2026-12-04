@@ -56,10 +56,13 @@ export default function WhatsAppCallingToggle() {
     }
   }
 
+  // Nothing to show until we know, and nothing at all while the server has WhatsApp
+  // calls switched off (WHATSAPP_CALLS_ENABLED=false) and the number is not already
+  // taking calls: a switch nobody can turn on is clutter.
+  if (loading || (state && !state.available && !state.enabled)) return null;
+
   const enabled = state?.enabled ?? false;
-  // Switching off is always allowed; switching on needs a server that answers calls.
-  const unavailable = state ? !state.available && !enabled : false;
-  const disabled = loading || saving || !state?.connected || unavailable;
+  const disabled = saving || !state?.connected;
 
   return (
     <div className="mt-3 rounded-lg border border-gray-200 p-3 dark:border-gray-700">
@@ -93,14 +96,6 @@ export default function WhatsAppCallingToggle() {
       </div>
 
       <div aria-live="polite">
-        {loading ? (
-          <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">Checking with WhatsApp…</p>
-        ) : null}
-        {unavailable ? (
-          <p className="mt-2 text-sm text-warning-600">
-            WhatsApp calls are not switched on for this account yet. Contact support.
-          </p>
-        ) : null}
         {notice ? <p className="mt-2 text-sm text-success-600">{notice}</p> : null}
         {error ? <p className="mt-2 text-sm text-error-600">{error}</p> : null}
       </div>
