@@ -6,7 +6,146 @@
  * inside the customer's chat on Messages.
  */
 
-import type { AiCallDetail, VoiceEngine } from "@/lib/aiCallback";
+import { useEffect, useState } from "react";
+import type { AiCallDetail, AiCallLatencyTurn, VoiceEngine } from "@/lib/aiCallback";
+
+const LATENCY_BASELINE_KEY = "bcrm-ai-callback-latency-baseline-v1";
+const LATENCY_FIELDS = [
+  ["response_ms", "Response"],
+  ["speech_ms", "Speech"],
+  ["stt_ms", "STT"],
+  ["llm_ms", "LLM + turn wait"],
+  ["tts_ms", "TTS"],
+] as const;
+type LatencyField = (typeof LATENCY_FIELDS)[number][0];
+type LatencyBaseline = Record<LatencyField, number | null>;
+
+function average(turns: AiCallLatencyTurn[], field: LatencyField): number | null {
+  const values = turns.map((turn) => turn[field]).filter((value): value is number =>
+    typeof value === "number" && Number.isFinite(value),
+  );
+  return values.length
+    ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length)
+    : null;
+}
+
+function formatMs(value: number | null | undefined): string {
+  return typeof value === "number" && Number.isFinite(value) ? `${value} ms` : "—";
+}
+
+function LatencyPanel({ turns, setup }: { turns: AiCallLatencyTurn[]; setup: Record<string, number> }) {
+  const [baseline, setBaseline] = useState<LatencyBaseline | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    try {
+      const saved = JSON.parse(localStorage.getItem(LATENCY_BASELINE_KEY) || "null");
+      if (saved && typeof saved === "object") {
+        queueMicrotask(() => {
+          if (!cancelled) setBaseline(saved as LatencyBaseline);
+        });
+      }
+    } catch {
+      // Storage can be unavailable in private browsing; timings still display.
+    }
+    return () => { cancelled = true; };
+  }, []);
+
+  const saveBaseline = () => {
+    const next = Object.fromEntries(
+      LATENCY_FIELDS.map(([field]) => [field, average(turns, field)]),
+    ) as LatencyBaseline;
+    try {
+      localStorage.setItem(LATENCY_BASELINE_KEY, JSON.stringify(next));
+      setBaseline(next);
+    } catch {
+      // Keep the current values visible even when persistence is unavailable.
+    }
+  };
+
+  const responseValues = turns
+    .map((turn) => turn.response_ms)
+    .filter((value): value is number => typeof value === "number" && Number.isFinite(value))
+    .sort((a, b) => a - b);
+  const p95 = responseValues.length
+    ? responseValues[Math.ceil(responseValues.length * 0.95) - 1]
+    : null;
+
+  return (
+    <section className="rounded-lg border border-gray-200 p-3 dark:border-gray-700">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="font-medium text-gray-800 dark:text-gray-200">Voice response timing</h4>
+        {turns.length > 0 ? (
+          <button
+            type="button"
+            onClick={saveBaseline}
+            className="rounded-md border border-gray-300 px-2 py-1 text-xs text-gray-700 dark:border-gray-600 dark:text-gray-200"
+          >
+            Save as baseline
+          </button>
+        ) : null}
+      </div>
+      <p className="mt-1 text-xs text-gray-500">
+        Server timing from speech end to first generated audio. Phone network and playback delay are
+        excluded. LLM includes the turn-silence wait.
+      </p>
+      {Object.keys(setup).length > 0 ? (
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600 dark:text-gray-300">
+          {typeof setup.context_fetch_ms === "number" ? <span>CRM context fetch: {formatMs(setup.context_fetch_ms)}</span> : null}
+          {typeof setup.answered_report_ms === "number" ? <span>Answered status report: {formatMs(setup.answered_report_ms)}</span> : null}
+          {typeof setup.greeting_queued_ms === "number" ? <span>Stream start → greeting queued: {formatMs(setup.greeting_queued_ms)}</span> : null}
+        </div>
+      ) : null}
+      {turns.length === 0 ? (
+        <p className="mt-2 text-xs text-gray-500">
+          Measurements appear after the test call is saved. If this stays empty, check that the
+          updated voice agent and backend are running.
+        </p>
+      ) : (
+        <>
+          <p className="mt-3 text-xs text-gray-500">
+            {turns.length} measured {turns.length === 1 ? "turn" : "turns"} · Response p95: {formatMs(p95)}
+          </p>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {LATENCY_FIELDS.map(([field, label]) => {
+              const current = average(turns, field);
+              const old = baseline?.[field];
+              const delta = current !== null && typeof old === "number" && old > 0
+                ? Math.round(((current - old) / old) * 100)
+                : null;
+              return (
+                <div key={field} className="rounded-md bg-gray-50 p-2 dark:bg-white/[0.04]">
+                  <span className="block text-xs text-gray-500">{label} average</span>
+                  <strong className="block text-base text-gray-800 dark:text-gray-100">{formatMs(current)}</strong>
+                  {delta !== null ? (
+                    <span className={`text-xs ${delta < 0 ? "text-success-600" : delta > 0 ? "text-error-600" : "text-gray-500"}`}>
+                      {delta < 0 ? "↓" : delta > 0 ? "↑" : "="} {Math.abs(delta)}% vs baseline
+                    </span>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="text-gray-500">
+                <tr><th className="py-1 pr-3">Turn</th>{LATENCY_FIELDS.map(([field, label]) => <th key={field} className="py-1 pr-3">{label}</th>)}</tr>
+              </thead>
+              <tbody>
+                {turns.map((turn, index) => (
+                  <tr key={`${turn.turn}-${index}`} className="border-t border-gray-100 dark:border-gray-800">
+                    <td className="py-1 pr-3">{turn.turn}</td>
+                    {LATENCY_FIELDS.map(([field]) => <td key={field} className="py-1 pr-3 whitespace-nowrap">{formatMs(turn[field])}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
 
 /** The two agents an AI call can run on, by the names the settings use. */
 const VOICE_AGENTS: Record<VoiceEngine, { label: string; className: string }> = {
@@ -97,6 +236,10 @@ export default function AiCallDetails({ call }: { call: AiCallDetail }) {
 
       {call.summary ? (
         <p className="text-gray-700 dark:text-gray-200">{call.summary}</p>
+      ) : null}
+
+      {call.is_test && call.voice_engine === "pipecat_sarvam" ? (
+        <LatencyPanel turns={call.latency_turns || []} setup={call.latency_setup || {}} />
       ) : null}
 
       {requirements.length > 0 ? (
