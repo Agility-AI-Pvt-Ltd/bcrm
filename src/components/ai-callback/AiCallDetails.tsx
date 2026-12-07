@@ -200,7 +200,7 @@ function whatsappFact(call: AiCallDetail): string | null {
   return `${sent} ${sent === 1 ? "option" : "options"} sent on WhatsApp`;
 }
 
-export default function AiCallDetails({ call }: { call: AiCallDetail }) {
+export default function AiCallDetails({ call, transcriptOpen = false }: { call: AiCallDetail; transcriptOpen?: boolean }) {
   const requirements = Object.entries(call.requirements || {});
   const facts = [
     formatDuration(call.duration_seconds),
@@ -259,7 +259,7 @@ export default function AiCallDetails({ call }: { call: AiCallDetail }) {
       ) : null}
 
       {call.transcript.length > 0 ? (
-        <details className="group rounded-lg border border-gray-200 dark:border-gray-700">
+        <details open={transcriptOpen || undefined} className="group rounded-lg border border-gray-200 dark:border-gray-700">
           <summary className="cursor-pointer select-none px-3 py-2 text-xs font-medium text-gray-600 dark:text-gray-300">
             Transcript ({call.transcript.length} turns)
           </summary>
