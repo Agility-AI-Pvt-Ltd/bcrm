@@ -17,6 +17,7 @@ import {
 import { AI_CALLBACK_LIVE_PHASES } from "@/lib/inbox";
 import { AiCallbackStrip } from "@/components/messages/AiCallbackStatus";
 import AiCallDetails from "@/components/ai-callback/AiCallDetails";
+import AiTestCallHistory from "@/components/ai-callback/AiTestCallHistory";
 
 const POLL_MS = 3_000;
 
@@ -116,6 +117,10 @@ export default function AiTestCall() {
           </div>
         </div>
       ) : null}
+
+      <AiTestCallHistory
+        refreshKey={`${call?.id ?? ""}:${call?.status ?? ""}:${call?.latency_turns.length ?? 0}:${call?.transcript.length ?? 0}`}
+      />
     </section>
   );
 }

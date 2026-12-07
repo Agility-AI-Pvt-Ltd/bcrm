@@ -128,6 +128,35 @@ export type AiCallLatencyTurn = {
   response_ms: number | null;
 };
 
+export type AiTestCallHistoryItem = {
+  id: string;
+  created_at: string;
+  status: string;
+  voice_engine: VoiceEngine | null;
+  duration_seconds: number | null;
+  transcript_turns: number;
+  measured_turns: number;
+  response_avg_ms: number | null;
+  response_p95_ms: number | null;
+  speech_avg_ms: number | null;
+  stt_avg_ms: number | null;
+  llm_avg_ms: number | null;
+  tts_avg_ms: number | null;
+  latency_setup: Record<string, number>;
+};
+
+export type AiTestCallHistory = {
+  items: AiTestCallHistoryItem[];
+  has_more: boolean;
+};
+
+/** Stored test-call runs, newest first. Open a run with getAiCall for its transcript. */
+export async function getAiTestCallHistory(limit = 20, offset = 0) {
+  return apiFetch<AiTestCallHistory>(
+    `/api/v1/profile/ai-callback/test-calls?limit=${limit}&offset=${offset}`,
+  );
+}
+
 export async function getAiCall(callId: string) {
   return apiFetch<AiCallDetail>(
     `/api/v1/profile/ai-callback/calls/${encodeURIComponent(callId)}`,
