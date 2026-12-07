@@ -106,6 +106,10 @@ export type AiCallDetail = {
   /** Which voice agent took the call. Null until the call is dialled. */
   voice_engine?: VoiceEngine | null;
   transcript: { speaker: "customer" | "ai" | string; text: string }[];
+  /** Server-side turn timings, available after a pipecat_sarvam test call ends. */
+  latency_turns: AiCallLatencyTurn[];
+  /** One-time setup timings, in milliseconds. */
+  latency_setup: Record<string, number>;
   /** Why the call failed, in words a broker can act on. */
   failure_reason: string | null;
   whatsapp_followup: string | null;
@@ -113,6 +117,15 @@ export type AiCallDetail = {
    *  was handed the chat. null = a call from before the follow-up searched. */
   listings_sent?: number | null;
   ai_callback: AiCallbackView;
+};
+
+export type AiCallLatencyTurn = {
+  turn: number;
+  speech_ms: number | null;
+  stt_ms: number | null;
+  llm_ms: number | null;
+  tts_ms: number | null;
+  response_ms: number | null;
 };
 
 export async function getAiCall(callId: string) {
