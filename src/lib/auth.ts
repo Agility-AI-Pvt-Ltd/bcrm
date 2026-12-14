@@ -164,6 +164,10 @@ export type Subscription = {
   review_note?: string | null;
   payment_reference?: string | null;
   payment_method?: string | null;
+  /** On the plan in effect: an approved plan that starts when this one ends. */
+  upcoming?: Subscription | null;
+  /** On the plan in effect: another plan chosen, waiting on payment verification. */
+  pending_change?: Subscription | null;
 };
 
 export type PlanRequestBody = {
