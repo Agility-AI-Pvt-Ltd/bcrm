@@ -268,6 +268,10 @@ export type FeatureGrant = {
   feature: string;
   label: string;
   description: string;
+  /** "page": a workspace page. "capability": also changes what the API does. */
+  kind?: "page" | "capability" | string;
+  /** App paths this opens for the agency when allowed. */
+  paths?: string[];
   allowed: boolean;
   note?: string | null;
   decided_at?: string | null;

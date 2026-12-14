@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError, failureText } from "@/lib/api";
+import AccountPagesPanel from "./AccountPagesPanel";
 import AdminNav from "./AdminNav";
 import {
   decideAccount,
@@ -334,8 +335,8 @@ export default function AdminReviewClient() {
                   </p>
                   <p className="mt-0.5 text-xs text-gray-500">
                     {row.ai_callback_allowed
-                      ? "Allowed. This agency can switch the AI callback on for themselves."
-                      : "Not allowed. The AI callback switch stays off on their side and no calls are placed."}
+                      ? "Allowed. The AI Callback page opens and this agency can switch the AI callback on for themselves."
+                      : "Not allowed. The AI Callback page stays closed and no calls are placed."}
                   </p>
                 </div>
                 <button
@@ -364,7 +365,7 @@ export default function AdminReviewClient() {
                   </p>
                   <p className="mt-0.5 text-xs text-gray-500">
                     {row.vc_v1_allowed
-                      ? "On. This agency can choose Flow voice instead of pipecat_sarvam for their AI callback, and the Flow Voice test page opens for developer sessions."
+                      ? "On. The Flow Voice page opens and this agency can choose Flow voice instead of pipecat_sarvam for their AI callback."
                       : "Off. AI callback stays on pipecat_sarvam and the Flow Voice page stays hidden."}
                   </p>
                 </div>
@@ -386,6 +387,12 @@ export default function AdminReviewClient() {
                   />
                 </button>
               </div>
+
+              <AccountPagesPanel
+                userId={row.user_id}
+                name={row.full_name}
+                note={notes[row.user_id]}
+              />
 
               {row.reviewed_at ? (
                 <p className="mt-3 text-xs text-gray-500">

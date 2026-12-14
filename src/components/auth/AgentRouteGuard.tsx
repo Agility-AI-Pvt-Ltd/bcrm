@@ -22,8 +22,8 @@ export default function AgentRouteGuard({ children }: { children: React.ReactNod
           This section is not available on your account
         </p>
         <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-          You can use Home, Messages, Properties, Site Visits, Daily Digest, Visit calendar,
-          Notifications, WhatsApp Templates and your profile.
+          Your EstateFlow admin has not switched this page on for your account. Ask them if
+          you need it.
         </p>
         <Link
           href="/leads"
