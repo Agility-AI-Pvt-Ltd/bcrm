@@ -23,6 +23,7 @@ const LINKS: Array<{ href: string; label: string }> = [
   { href: "/admin/spend", label: "Spend" },
   { href: "/admin/rates", label: "Rates" },
   { href: "/admin/developers", label: "Developers" },
+  { href: "/admin/admins", label: "Admins" },
 ];
 
 export default function AdminNav() {
