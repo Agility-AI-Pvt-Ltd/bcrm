@@ -531,7 +531,9 @@ export default function PlansPageClient() {
   const featuredCode = plans.find((plan) => plan.popular)?.code;
 
   return (
-    <div className="relative overflow-hidden">
+    // Cancels the app layout's padding (p-4 md:p-6) so the background runs edge
+    // to edge, right under the header, instead of leaving a plain band around it.
+    <div className="relative -m-4 min-h-[calc(100vh-4rem)] overflow-hidden md:-m-6">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_15%_-10%,rgba(70,95,255,0.10),transparent),radial-gradient(50rem_30rem_at_90%_0%,rgba(18,183,106,0.12),transparent)]"
