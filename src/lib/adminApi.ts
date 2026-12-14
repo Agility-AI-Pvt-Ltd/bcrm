@@ -151,14 +151,35 @@ async function adminFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
   return payload?.data as T;
 }
 
-export async function adminLogin(email: string, password: string): Promise<AdminAccount> {
+/**
+ * Step one of signing in: the password. Never returns a session.
+ *
+ * `mfa_required` → ask for the authenticator code and call `adminVerify`.
+ * `setup_emailed` → this admin has no authenticator yet; a setup link went to
+ * their real email.
+ */
+export type AdminLoginStep = {
+  status: "mfa_required" | "setup_emailed";
+  mfa_token?: string | null;
+  message: string;
+};
+
+export async function adminLogin(email: string, password: string): Promise<AdminLoginStep> {
+  return adminFetch<AdminLoginStep>("/api/v1/admin/login", {
+    method: "POST",
+    body: JSON.stringify({ email, password }),
+  });
+}
+
+/** Step two: the 6-digit authenticator code, or a recovery code. Starts the session. */
+export async function adminVerify(mfaToken: string, code: string): Promise<AdminAccount> {
   const result = await adminFetch<{
     access_token: string;
     expires_in: number;
     admin: AdminAccount;
-  }>("/api/v1/admin/login", {
+  }>("/api/v1/admin/login/verify", {
     method: "POST",
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ mfa_token: mfaToken, code }),
   });
   try {
     window.localStorage.setItem(ADMIN_TOKEN_KEY, result.access_token);
@@ -171,6 +192,32 @@ export async function adminLogin(email: string, password: string): Promise<Admin
     /* private mode: the session lasts until the tab closes */
   }
   return result.admin;
+}
+
+/** What the emailed setup link opens: the QR code to scan. */
+export type AdminSetup = {
+  email: string;
+  name: string;
+  needs_password: boolean;
+  otpauth_uri: string;
+  secret: string;
+  qr_svg?: string | null;
+  issuer: string;
+};
+
+export async function getAdminSetup(token: string): Promise<AdminSetup> {
+  return adminFetch<AdminSetup>(`/api/v1/admin/setup?token=${encodeURIComponent(token)}`);
+}
+
+export async function completeAdminSetup(
+  token: string,
+  code: string,
+  password?: string,
+): Promise<{ recovery_codes: string[]; message: string }> {
+  return adminFetch("/api/v1/admin/setup", {
+    method: "POST",
+    body: JSON.stringify({ token, code, password: password || null }),
+  });
 }
 
 export async function fetchAdminMe(): Promise<AdminAccount> {
