@@ -43,6 +43,77 @@ function FeatureList({ features }: { features: string[] }) {
   );
 }
 
+/** The plan cards, used to choose a first plan and to switch from an active one. */
+function PlanGrid({
+  plans,
+  currentCode,
+  onChoose,
+}: {
+  plans: Plan[];
+  /** The plan the account is on now: marked, and not offered again. */
+  currentCode?: string;
+  onChoose: (plan: Plan) => void;
+}) {
+  return (
+    <div
+      className={`mx-auto grid grid-cols-1 gap-5 ${
+        plans.length === 2 ? "max-w-4xl md:grid-cols-2" : "md:grid-cols-3"
+      }`}
+    >
+      {plans.map((plan) => (
+        <div
+          key={plan.code}
+          className={`rounded-2xl border p-6 dark:bg-white/[0.03] ${
+            plan.popular
+              ? "border-brand-500 bg-brand-50/40 dark:border-brand-500"
+              : "border-gray-200 bg-white dark:border-gray-800"
+          }`}
+        >
+          {plan.popular ? (
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand-500">
+              Popular
+            </p>
+          ) : null}
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white/90">
+            {plan.name}
+          </h2>
+          <p className="mt-2 text-3xl font-semibold text-gray-900 dark:text-white">
+            ₹{plan.price_inr.toLocaleString("en-IN")}
+            <span className="text-base font-normal text-gray-500">
+              {plan.duration_days === 30
+                ? " / month"
+                : plan.duration_days === 90
+                  ? " / 3 months"
+                  : ` / ${plan.duration_days} days`}
+            </span>
+          </p>
+          {plan.price_breakdown ? (
+            <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{plan.price_breakdown}</p>
+          ) : null}
+          <p className="mt-1 text-xs text-gray-500">{plan.duration_days} days of access</p>
+          <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">
+            {plan.description}
+          </p>
+          <FeatureList features={plan.features || []} />
+          {plan.code === currentCode ? (
+            <p className="mt-6 rounded-lg bg-success-50 px-4 py-2.5 text-center text-sm font-medium text-success-700 dark:bg-success-500/15 dark:text-success-400">
+              Your current plan
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onChoose(plan)}
+              className="mt-6 inline-flex w-full items-center justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600"
+            >
+              {currentCode ? "Switch to this plan" : "Choose this plan"}
+            </button>
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function PlansPageClient() {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -55,6 +126,8 @@ export default function PlansPageClient() {
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  // On the active-plan screen: are the other plans showing?
+  const [showPlans, setShowPlans] = useState(false);
 
   useEffect(() => {
     if (!getAccessToken()) {
@@ -88,7 +161,9 @@ export default function PlansPageClient() {
   // account. `fetchMe` refreshes the cached user too, so the sidebar and the
   // user menu unlock in the same tick.
   useEffect(() => {
-    if (subscription?.status !== "pending_verification") return;
+    const waiting =
+      subscription?.status === "pending_verification" || Boolean(subscription?.pending_change);
+    if (!waiting) return;
     const timer = window.setInterval(() => {
       void (async () => {
         try {
@@ -101,7 +176,7 @@ export default function PlansPageClient() {
       })();
     }, 15_000);
     return () => window.clearInterval(timer);
-  }, [subscription?.status]);
+  }, [subscription?.status, subscription?.pending_change]);
 
   const submitRequest = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -116,7 +191,16 @@ export default function PlansPageClient() {
         payment_note: note.trim() || null,
       });
       setUser(result.user);
-      setSubscription(result.subscription);
+      // An account already on a plan stays on it; the request comes back as
+      // `pending_change` on the plan in effect, so ask for that view.
+      let current = result.subscription;
+      try {
+        current = (await fetchSubscription()) || result.subscription;
+      } catch {
+        // keep the request itself
+      }
+      setSubscription(current);
+      setShowPlans(false);
       setChosen(null);
       setReference("");
       setNote("");
@@ -136,13 +220,17 @@ export default function PlansPageClient() {
   }
 
   // --- enabled: the plan they are on -------------------------------------
-  if (user?.is_enabled && subscription?.status === "active") {
+  if (user?.is_enabled && subscription?.status === "active" && !chosen) {
     const activePlan = plans.find((plan) => plan.code === subscription.plan_code) || null;
     const starts = new Date(subscription.starts_at).toLocaleDateString();
     const ends = new Date(subscription.ends_at).toLocaleDateString();
+    const nameOf = (code: string) =>
+      plans.find((plan) => plan.code === code)?.name || code.replaceAll("_", " ");
+    const upcoming = subscription.upcoming;
+    const pendingChange = subscription.pending_change;
 
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10">
+      <div className={`mx-auto px-4 py-10 ${showPlans ? "max-w-5xl" : "max-w-3xl"}`}>
         <div className="mb-8 text-center">
           <p className="mb-2 text-sm font-medium text-success-600 dark:text-success-400">
             Account enabled
@@ -151,6 +239,30 @@ export default function PlansPageClient() {
             Your active plan
           </h1>
         </div>
+
+        {pendingChange ? (
+          <div className="mb-4 rounded-xl border border-warning-200 bg-warning-50/50 p-4 text-sm dark:border-warning-500/30 dark:bg-warning-500/10">
+            <p className="font-medium text-warning-700 dark:text-warning-400">
+              Change to {nameOf(pendingChange.plan_code)} requested — we&apos;re confirming your
+              payment
+            </p>
+            <p className="mt-1 text-gray-600 dark:text-gray-400">
+              Reference {pendingChange.payment_reference || "—"}. Once confirmed, its features
+              switch on straight away and its days start when your current plan ends.
+            </p>
+          </div>
+        ) : null}
+        {upcoming ? (
+          <div className="mb-4 rounded-xl border border-brand-200 bg-brand-50/40 p-4 text-sm dark:border-brand-500/30 dark:bg-brand-500/10">
+            <p className="font-medium text-gray-800 dark:text-white/90">
+              Next: {nameOf(upcoming.plan_code)}
+            </p>
+            <p className="mt-1 text-gray-600 dark:text-gray-400">
+              Starts {new Date(upcoming.starts_at).toLocaleDateString()}, runs to{" "}
+              {new Date(upcoming.ends_at).toLocaleDateString()}. Its features are already on.
+            </p>
+          </div>
+        ) : null}
 
         <div className="rounded-2xl border border-success-200 bg-white p-6 dark:border-success-500/30 dark:bg-white/[0.03] sm:p-8">
           <div className="flex flex-wrap items-start justify-between gap-4 border-b border-gray-100 pb-5 dark:border-gray-800">
@@ -189,15 +301,43 @@ export default function PlansPageClient() {
             <FeatureList features={activePlan?.features || []} />
           </div>
 
-          <div className="mt-8">
+          <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
               href="/leads"
               className="inline-flex items-center justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600"
             >
               Go to home
             </Link>
+            <button
+              type="button"
+              onClick={() => setShowPlans((open) => !open)}
+              aria-expanded={showPlans}
+              className="inline-flex items-center justify-center rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.03]"
+            >
+              {showPlans ? "Hide other plans" : "See other plans"}
+            </button>
           </div>
         </div>
+
+        {showPlans ? (
+          <div className="mt-10">
+            <h2 className="mb-1 text-center text-xl font-semibold text-gray-900 dark:text-white/90">
+              All plans
+            </h2>
+            <p className="mb-5 text-center text-sm text-gray-500 dark:text-gray-400">
+              Switching keeps your current plan running. The new plan&apos;s features switch on
+              once we confirm the payment, and its days start when your current plan ends.
+            </p>
+            <PlanGrid
+              plans={plans}
+              currentCode={subscription.plan_code}
+              onChoose={(plan) => {
+                setChosen(plan);
+                setError("");
+              }}
+            />
+          </div>
+        ) : null}
       </div>
     );
   }
@@ -282,8 +422,9 @@ export default function PlansPageClient() {
             {chosen.name} · ₹{chosen.price_inr.toLocaleString("en-IN")}
           </h1>
           <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-            Pay by your usual method, then tell us how to find it. Our team confirms the
-            payment and opens your account.
+            {subscription?.status === "active"
+              ? "Pay by your usual method, then tell us how to find it. Your current plan keeps running; once our team confirms the payment, this plan's features switch on and its days start when your current plan ends."
+              : "Pay by your usual method, then tell us how to find it. Our team confirms the payment and opens your account."}
           </p>
 
           <label className="mt-6 block text-sm font-medium text-gray-700 dark:text-gray-300">
@@ -383,59 +524,13 @@ export default function PlansPageClient() {
       <p className="mb-4 text-center text-sm font-medium text-brand-600 dark:text-brand-400">
         Early-bird pricing for our first agencies
       </p>
-      <div
-        className={`mx-auto grid grid-cols-1 gap-5 ${
-          plans.length === 2 ? "max-w-4xl md:grid-cols-2" : "md:grid-cols-3"
-        }`}
-      >
-        {plans.map((plan) => (
-          <div
-            key={plan.code}
-            className={`rounded-2xl border p-6 dark:bg-white/[0.03] ${
-              plan.popular
-                ? "border-brand-500 bg-brand-50/40 dark:border-brand-500"
-                : "border-gray-200 bg-white dark:border-gray-800"
-            }`}
-          >
-            {plan.popular ? (
-              <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand-500">
-                Popular
-              </p>
-            ) : null}
-            <h2 className="text-xl font-semibold text-gray-900 dark:text-white/90">
-              {plan.name}
-            </h2>
-            <p className="mt-2 text-3xl font-semibold text-gray-900 dark:text-white">
-              ₹{plan.price_inr.toLocaleString("en-IN")}
-              <span className="text-base font-normal text-gray-500">
-                {plan.duration_days === 30
-                  ? " / month"
-                  : plan.duration_days === 90
-                    ? " / 3 months"
-                    : ` / ${plan.duration_days} days`}
-              </span>
-            </p>
-            {plan.price_breakdown ? (
-              <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{plan.price_breakdown}</p>
-            ) : null}
-            <p className="mt-1 text-xs text-gray-500">{plan.duration_days} days of access</p>
-            <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">
-              {plan.description}
-            </p>
-            <FeatureList features={plan.features || []} />
-            <button
-              type="button"
-              onClick={() => {
-                setChosen(plan);
-                setError("");
-              }}
-              className="mt-6 inline-flex w-full items-center justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600"
-            >
-              Choose this plan
-            </button>
-          </div>
-        ))}
-      </div>
+      <PlanGrid
+        plans={plans}
+        onChoose={(plan) => {
+          setChosen(plan);
+          setError("");
+        }}
+      />
       {error ? <p className="mt-6 text-center text-sm text-error-500">{error}</p> : null}
     </div>
   );
