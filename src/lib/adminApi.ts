@@ -560,3 +560,30 @@ export async function revokeDeveloperAccount(
     { method: "DELETE" },
   );
 }
+
+// --- admins -----------------------------------------------------------------
+//
+// Read-only. Admins are added, reset and switched off only on the server
+// (`setup_link` command), so a stolen admin session cannot create an admin for
+// an attacker or lock the real admins out. The API has no route to do it.
+
+export type AdminListItem = {
+  id: string;
+  email: string;
+  name: string;
+  is_active: boolean;
+  is_you: boolean;
+  /** Two-step sign-in is on: they can sign in. */
+  mfa_enabled: boolean;
+  /** A setup link is out, not yet used or expired. */
+  setup_pending: boolean;
+  setup_expires_at?: string | null;
+  locked_until?: string | null;
+  recovery_codes_left: number;
+  last_login_at?: string | null;
+  created_at?: string | null;
+};
+
+export async function listAdmins(): Promise<AdminListItem[]> {
+  return adminFetch<AdminListItem[]>("/api/v1/admin/admins");
+}
