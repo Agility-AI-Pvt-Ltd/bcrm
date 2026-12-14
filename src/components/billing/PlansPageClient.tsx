@@ -63,17 +63,23 @@ function PlanGrid({
       {plans.map((plan) => (
         <div
           key={plan.code}
-          className={`rounded-2xl border p-6 dark:bg-white/[0.03] ${
+          // A column, so the button can sit at the bottom: every card in a row is
+          // as tall as the longest, and the buttons line up whatever the text.
+          className={`flex flex-col rounded-2xl border p-6 dark:bg-white/[0.03] ${
             plan.popular
               ? "border-brand-500 bg-brand-50/40 dark:border-brand-500"
               : "border-gray-200 bg-white dark:border-gray-800"
           }`}
         >
-          {plan.popular ? (
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-brand-500">
-              Popular
-            </p>
-          ) : null}
+          {/* The label's line is kept on every card so the names and prices line up. */}
+          <p
+            className={`mb-2 h-4 text-xs font-semibold uppercase leading-4 tracking-wide text-brand-500 ${
+              plan.popular ? "" : "invisible"
+            }`}
+            aria-hidden={!plan.popular}
+          >
+            Popular
+          </p>
           <h2 className="text-xl font-semibold text-gray-900 dark:text-white/90">
             {plan.name}
           </h2>
@@ -95,19 +101,21 @@ function PlanGrid({
             {plan.description}
           </p>
           <FeatureList features={plan.features || []} />
-          {plan.code === currentCode ? (
-            <p className="mt-6 rounded-lg bg-success-50 px-4 py-2.5 text-center text-sm font-medium text-success-700 dark:bg-success-500/15 dark:text-success-400">
-              Your current plan
-            </p>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onChoose(plan)}
-              className="mt-6 inline-flex w-full items-center justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600"
-            >
-              {currentCode ? "Switch to this plan" : "Choose this plan"}
-            </button>
-          )}
+          <div className="mt-auto pt-6">
+            {plan.code === currentCode ? (
+              <p className="rounded-lg bg-success-50 px-4 py-2.5 text-center text-sm font-medium text-success-700 dark:bg-success-500/15 dark:text-success-400">
+                Your current plan
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onChoose(plan)}
+                className="inline-flex w-full items-center justify-center rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600"
+              >
+                {currentCode ? "Switch to this plan" : "Choose this plan"}
+              </button>
+            )}
+          </div>
         </div>
       ))}
     </div>
