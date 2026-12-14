@@ -36,55 +36,57 @@ export function isAwaitingVerification(user: { is_enabled: boolean } | null): bo
 }
 
 /**
- * The parts of the workspace a real-estate agent can open. Everything else stays
- * in the sidebar, faded, and does not open — not from the menu and not from a
- * typed URL or an in-page link (`AuthGate` shows a "not available" panel).
- *
- * A prefix list: `/properties/list`, `/profile/availability` and the like are
- * part of the page they sit under. `/plans` is always reachable, because a
- * lapsed account must be able to pick a plan.
- *
- * A developer session (a developer the platform admin let into this account) is
- * not limited by this list: they are there to debug the whole workspace.
- *
- * This is what stops a page being drawn. The data behind the pages agents keep
- * is shared with the ones they don't, so the API is not filtered by it.
+ * Pages every account can always open: home (leads), the profile and plans. A
+ * lapsed account must always be able to pick a plan.
  */
-export const AGENT_PATHS = [
-  "/leads",
+const ALWAYS_OPEN = ["/leads", "/profile", "/plans"] as const;
+
+/**
+ * What agents could open before the platform admin decided page by page. Used
+ * only while the signed-in user was cached by an older build and carries no
+ * `pages` list yet; the next `/auth/me` (fetched on every navigation) replaces
+ * it with the admin's real list.
+ */
+const LEGACY_AGENT_PATHS = [
   "/messages",
   "/properties",
   "/site-visits",
   "/daily-digest",
   "/calendar",
   "/notifications",
-  // Agents chase their own quiet leads: they see who is mid-sequence, stop or
-  // resume one, and switch a lead's language, so the page is theirs to open.
   "/follow-ups",
-  // Each agency submits its own templates from the library: approval is per
-  // WhatsApp Business account, so nobody else can do it for them.
   "/whatsapp-templates",
-  "/profile",
-  // Agents run their own AI callbacks: the settings, a test call and the call list.
   "/ai-callback",
-  // Flow voice (vc_v1). The API still decides who may use it (VC_V1_ENABLED, the
-  // account's vc_v1 grant, VC_V1_AGENTS_ALLOWED); the page shows its reason if not.
   "/voice-flow",
 ] as const;
-
-const ALWAYS_OPEN = ["/plans"];
 
 function underAny(pathname: string, roots: readonly string[]): boolean {
   return roots.some((root) => pathname === root || pathname.startsWith(`${root}/`));
 }
 
-/** May this user open this page? */
+/**
+ * May this user open this page?
+ *
+ * Every other page opens only when the platform admin has switched it on for
+ * the agency (`pages`, from `/auth/me`; set in the admin console per account).
+ * Pages not switched on stay in the sidebar, faded, and do not open, whether
+ * from the menu, a typed URL or an in-page link (`AgentRouteGuard`).
+ *
+ * A developer session (a developer the platform admin let into this account) is
+ * not limited: they are there to debug the whole workspace.
+ *
+ * This stops a page being drawn. AI Callback and Flow voice are also enforced
+ * by the API; the data behind most other pages is shared with Leads, so the API
+ * does not filter it by page.
+ */
 export function canOpen(
   pathname: string,
-  user: { acting_developer?: unknown } | null,
+  user: { acting_developer?: unknown; pages?: string[] | null } | null,
 ): boolean {
   if (user?.acting_developer) return true;
-  return underAny(pathname, AGENT_PATHS) || underAny(pathname, ALWAYS_OPEN);
+  if (underAny(pathname, ALWAYS_OPEN)) return true;
+  const pages = user?.pages ?? LEGACY_AGENT_PATHS;
+  return underAny(pathname, pages);
 }
 
 export const NOT_AVAILABLE_HINT = "Not available on your account";

@@ -24,6 +24,9 @@ export type AuthUser = {
   /** Set when a developer opened this account with an emailed code, not the
    * agent with their password. The app shows a banner while it is set. */
   acting_developer?: ActingDeveloper | null;
+  /** App paths the platform admin has switched on for this agency. Leads,
+   * Profile and Plans are always open and not listed. */
+  pages?: string[];
 };
 
 export type ActingDeveloper = { id: string; email: string; name?: string };
