@@ -380,7 +380,14 @@ export default function PlansPageClient() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+      <p className="mb-4 text-center text-sm font-medium text-brand-600 dark:text-brand-400">
+        Early-bird pricing for our first agencies
+      </p>
+      <div
+        className={`mx-auto grid grid-cols-1 gap-5 ${
+          plans.length === 2 ? "max-w-4xl md:grid-cols-2" : "md:grid-cols-3"
+        }`}
+      >
         {plans.map((plan) => (
           <div
             key={plan.code}
@@ -400,8 +407,18 @@ export default function PlansPageClient() {
             </h2>
             <p className="mt-2 text-3xl font-semibold text-gray-900 dark:text-white">
               ₹{plan.price_inr.toLocaleString("en-IN")}
+              <span className="text-base font-normal text-gray-500">
+                {plan.duration_days === 30
+                  ? " / month"
+                  : plan.duration_days === 90
+                    ? " / 3 months"
+                    : ` / ${plan.duration_days} days`}
+              </span>
             </p>
-            <p className="mt-1 text-xs text-gray-500">{plan.duration_days} days</p>
+            {plan.price_breakdown ? (
+              <p className="mt-1 text-xs text-gray-600 dark:text-gray-400">{plan.price_breakdown}</p>
+            ) : null}
+            <p className="mt-1 text-xs text-gray-500">{plan.duration_days} days of access</p>
             <p className="mt-4 text-sm text-gray-600 dark:text-gray-400">
               {plan.description}
             </p>

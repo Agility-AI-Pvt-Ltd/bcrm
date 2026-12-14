@@ -140,10 +140,13 @@ export type MetaConnectionTest = {
 };
 
 export type Plan = {
-  code: "1_month" | "3_month" | "1_year";
+  /** "early_bird" or "early_bird_ai". Older subscriptions may name a plan no longer offered. */
+  code: string;
   name: string;
   duration_days: number;
   price_inr: number;
+  /** How the price is made up, e.g. "₹499 + ₹1,000 per month for AI calling". */
+  price_breakdown?: string | null;
   description: string;
   features: string[];
   popular: boolean;
