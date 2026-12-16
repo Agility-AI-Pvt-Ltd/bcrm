@@ -6,7 +6,6 @@ import { Dropdown } from "../ui/dropdown/Dropdown";
 import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import { logoutAccount } from "@/lib/auth";
 import { useStoredUser } from "@/hooks/useStoredUser";
-import { profileAvatarName, resolveProfileAvatar } from "@/lib/avatars";
 import { isAllowedWhenDisabled, isAwaitingVerification } from "@/lib/access";
 
 const MENU_ITEMS = [
@@ -21,7 +20,7 @@ const MENU_ITEMS = [
 export default function UserDropdown() {
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
-  // Subscribed, not read once on mount: saving a new avatar on /profile has to
+  // Subscribed, not read once on mount: renaming yourself on /profile has to
   // change this header immediately, without a reload.
   const user = useStoredUser();
   // An unverified account can only open two of these. Showing the rest would be
@@ -53,7 +52,14 @@ export default function UserDropdown() {
   const displayName = user
     ? `${user.first_name} ${user.last_name}`.trim() || user.email
     : "Account";
-  const avatarSrc = resolveProfileAvatar(user?.avatar);
+  // Initials instead of a picture: first and last name ("Raj Kumar" -> "RK"),
+  // one letter when there is only one name, the email's first letter otherwise.
+  const initials = user
+    ? ([user.first_name, user.last_name]
+        .map((part) => part?.trim().charAt(0) ?? "")
+        .join("")
+        .toUpperCase() || user.email.charAt(0).toUpperCase())
+    : "";
 
   return (
     <div className="relative">
@@ -61,14 +67,11 @@ export default function UserDropdown() {
         onClick={toggleDropdown}
         className="dropdown-toggle flex items-center text-gray-700 dark:text-gray-400"
       >
-        <span className="mr-3 h-11 w-11 overflow-hidden rounded-full">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            width={44}
-            height={44}
-            src={avatarSrc}
-            alt={`${displayName} — ${profileAvatarName(avatarSrc)} avatar`}
-          />
+        <span
+          aria-hidden="true"
+          className="mr-3 flex h-11 w-11 items-center justify-center rounded-full bg-brand-500 text-base font-semibold text-white"
+        >
+          {initials}
         </span>
         <span className="text-theme-sm mr-1 block font-medium">{displayName}</span>
         <svg
