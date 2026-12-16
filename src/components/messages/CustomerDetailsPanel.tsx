@@ -143,7 +143,15 @@ export default function CustomerDetailsPanel({
     .filter(([key, value]) => !QUALIFICATION_SKIP.has(key) && plain(value))
     .map(([key, value]) => [humanize(key), plain(value)] as [string, string]);
 
-  const preferences = Object.entries(profile.preferences || {})
+  // `other` holds whatever the AI picked up that has no field of its own (from
+  // a chat or a call): one row each, by the name the AI gave it.
+  const { other, ...namedPreferences } = profile.preferences || {};
+  const otherNeeds = Object.entries(
+    other && typeof other === "object" && !Array.isArray(other) ? (other as Record<string, unknown>) : {},
+  )
+    .filter(([, value]) => plain(value))
+    .map(([key, value]) => [humanize(key), plain(value)] as [string, string]);
+  const preferences = Object.entries(namedPreferences)
     .filter(([, value]) => plain(value))
     .map(([key, value]) => [humanize(key), plain(value)] as [string, string]);
 
@@ -194,6 +202,12 @@ export default function CustomerDetailsPanel({
 
         <Accordion title="Requirements" defaultOpen={true}>
           {requirement.length > 0 && <Rows rows={requirement} />}
+          {otherNeeds.length > 0 && (
+            <div className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800">
+              <p className="mb-2 text-[10px] font-bold uppercase text-gray-400">Also needs</p>
+              <Rows rows={otherNeeds} />
+            </div>
+          )}
           {listing.length > 0 && (
             <div className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800">
               <p className="mb-2 text-[10px] font-bold uppercase text-gray-400">Listing Inquiry</p>

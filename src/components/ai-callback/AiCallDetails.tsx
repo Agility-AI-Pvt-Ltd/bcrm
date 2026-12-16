@@ -201,7 +201,12 @@ function whatsappFact(call: AiCallDetail): string | null {
 }
 
 export default function AiCallDetails({ call, transcriptOpen = false }: { call: AiCallDetail; transcriptOpen?: boolean }) {
-  const requirements = Object.entries(call.requirements || {});
+  const requirements: [string, string][] = [
+    ...Object.entries(call.requirements || {}).map(
+      ([key, value]) => [REQUIREMENT_LABELS[key] ?? key, value] as [string, string],
+    ),
+    ...Object.entries(call.requirement_details || {}),
+  ];
   const facts = [
     formatDuration(call.duration_seconds),
     call.language ? LANGUAGE_NAMES[call.language] ?? call.language : null,
@@ -251,7 +256,7 @@ export default function AiCallDetails({ call, transcriptOpen = false }: { call: 
                 key={key}
                 className="rounded-md border border-gray-200 bg-white px-2 py-1 text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200"
               >
-                <span className="text-gray-400">{REQUIREMENT_LABELS[key] ?? key}:</span> {value}
+                <span className="text-gray-400">{key}:</span> {value}
               </span>
             ))}
           </div>
