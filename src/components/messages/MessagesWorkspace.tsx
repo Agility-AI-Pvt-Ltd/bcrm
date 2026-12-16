@@ -32,6 +32,10 @@ import ThreadList from "@/components/messages/ThreadList";
 import { FIELD, LABEL } from "@/components/messages/tokens";
 import { ApiError } from "@/lib/api";
 import { listConversationAiCalls, type AiCallDetail } from "@/lib/aiCallback";
+import { BROKER_CALL_PURPOSE } from "@/lib/brokerCall";
+
+/** Call statuses after which nothing on the card changes any more. */
+const BROKER_CALL_DONE = new Set(["completed", "no_answer", "busy", "failed", "canceled"]);
 import {
   activeFilterCount,
   createGroup,
@@ -194,7 +198,11 @@ export default function MessagesWorkspace() {
       live(detail?.thread.ai_callback?.phase) ||
       // The transcript is saved a few seconds after hang-up; keep reading until
       // the call card has it.
-      aiCalls.some((call) => !!call.answered_at && call.transcript.length === 0)
+      aiCalls.some((call) => !!call.answered_at && call.transcript.length === 0) ||
+      // A call placed from this chat ("Call with AI") until it finishes.
+      aiCalls.some(
+        (call) => call.purpose === BROKER_CALL_PURPOSE && !BROKER_CALL_DONE.has(call.status),
+      )
     );
   }, [page, detail, aiCalls]);
 
@@ -546,6 +554,10 @@ export default function MessagesWorkspace() {
             onLoadOlder={() => void loadOlder()}
             onSend={send}
             onRefresh={() => {
+              if (activeId) void openThread(activeId);
+            }}
+            onAiCallPlaced={() => {
+              say("Calling now. The call appears in this chat, and its answers when it ends.");
               if (activeId) void openThread(activeId);
             }}
             showDetails={showDetails}
