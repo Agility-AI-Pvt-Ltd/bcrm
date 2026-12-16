@@ -116,6 +116,12 @@ export type AiCallDetail = {
   /** Listings in the post-call WhatsApp. 0 = nothing matched, so a person
    *  was handed the chat. null = a call from before the follow-up searched. */
   listings_sent?: number | null;
+  /** "enquiry_callback" (automatic) or "broker_call" (placed from a chat). */
+  purpose?: string | null;
+  /** For a call placed from a chat: what the AI was asked to find out. */
+  questions?: string[];
+  /** For a call placed from a chat: the notes typed or pasted for it. */
+  brief?: string | null;
   ai_callback: AiCallbackView;
 };
 

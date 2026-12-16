@@ -34,6 +34,8 @@ import { CalendarIcon, Dot, dotFor, MetaRule, SpanningLabel } from "@/components
 import { AiCallbackBadge, AiCallbackStrip } from "@/components/messages/AiCallbackStatus";
 import AiCallDetails from "@/components/ai-callback/AiCallDetails";
 import type { AiCallDetail } from "@/lib/aiCallback";
+import AiCallDialog from "@/components/messages/AiCallDialog";
+import { BROKER_CALL_PURPOSE } from "@/lib/brokerCall";
 
 const MAX_LENGTH = 4096;
 
@@ -49,6 +51,8 @@ type Props = {
   onLoadOlder: () => void;
   onSend: (text: string) => Promise<boolean>;
   onRefresh: () => void;
+  /** A call was placed from this chat ("Call with AI"); reload its calls. */
+  onAiCallPlaced?: () => void;
   showDetails?: boolean;
   onToggleDetails?: () => void;
 };
@@ -64,10 +68,12 @@ export default function ChatPanel({
   onLoadOlder,
   onSend,
   onRefresh,
+  onAiCallPlaced,
   showDetails,
   onToggleDetails,
 }: Props) {
   const scroller = useRef<HTMLDivElement | null>(null);
+  const [callOpen, setCallOpen] = useState(false);
   const conversationId = detail?.thread.conversation_id ?? null;
 
   // Land on the newest message when the chat opens or a send lands. Older pages
@@ -111,6 +117,16 @@ export default function ChatPanel({
       <div className="flex min-w-0 flex-1 flex-col">
         {/* --- status header ------------------------------------------------- */}
         <header className="border-b border-gray-100 px-5 py-4 dark:border-gray-800 bg-white/50 dark:bg-white/[0.01]">
+          {onAiCallPlaced ? (
+            <AiCallDialog
+              isOpen={callOpen}
+              onClose={() => setCallOpen(false)}
+              conversationId={thread.conversation_id}
+              customerName={thread.name}
+              phone={thread.phone}
+              onPlaced={onAiCallPlaced}
+            />
+          ) : null}
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="truncate text-lg font-bold text-gray-900 dark:text-white">
@@ -121,6 +137,30 @@ export default function ChatPanel({
               </p>
             </div>
             <div className="flex items-center gap-2">
+              {onAiCallPlaced && thread.phone ? (
+                <button
+                  type="button"
+                  onClick={() => setCallOpen(true)}
+                  disabled={thread.outreach_paused}
+                  title={
+                    thread.outreach_paused
+                      ? "This customer opted out, so they cannot be called."
+                      : "The AI calls this customer now and asks what you choose"
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-md bg-brand-500 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none">
+                    <path
+                      d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                  Call with AI
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={onRefresh}
@@ -400,10 +440,26 @@ function CallCard({ call }: { call: AiCallDetail }) {
     <div className="mx-auto w-full max-w-xl rounded-xl border border-brand-200 bg-white p-4 shadow-xs dark:border-brand-500/30 dark:bg-gray-900">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-gray-800 dark:text-white/90">
-          AI call{call.business_name ? ` from ${call.business_name}` : ""}
+          {call.purpose === BROKER_CALL_PURPOSE ? "AI call you placed" : "AI call"}
+          {call.business_name ? ` from ${call.business_name}` : ""}
         </p>
         <AiCallbackBadge view={call.ai_callback} />
       </div>
+      {call.purpose === BROKER_CALL_PURPOSE &&
+      ((call.questions?.length ?? 0) > 0 || call.brief) ? (
+        <div className="mb-3 rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-600 dark:bg-white/5 dark:text-gray-300">
+          {(call.questions?.length ?? 0) > 0 ? (
+            <p>
+              <span className="font-semibold">Asked about:</span> {call.questions?.join(", ")}
+            </p>
+          ) : null}
+          {call.brief ? (
+            <p className="mt-1 whitespace-pre-line">
+              <span className="font-semibold">Your notes:</span> {call.brief}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
       <AiCallDetails call={call} />
     </div>
   );
