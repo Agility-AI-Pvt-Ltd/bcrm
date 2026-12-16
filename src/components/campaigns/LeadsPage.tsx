@@ -47,6 +47,7 @@ import CustomerProfileDrawer from "@/components/campaigns/CustomerProfileDrawer"
 import LeadTileDetails from "@/components/campaigns/LeadTileDetails";
 import ResponseTimeCard from "@/components/campaigns/ResponseTimeCard";
 import LeadSourcesCard from "@/components/campaigns/LeadSourcesCard";
+import LeadsGreeting from "@/components/campaigns/LeadsGreeting";
 import RecentlyDeletedPanel from "@/components/campaigns/RecentlyDeletedPanel";
 import SummaryCard from "@/components/campaigns/SummaryCard";
 import CallOutcomePicker, {
@@ -510,88 +511,87 @@ export default function LeadsPage() {
       {/* "Home" as in the menu: one name for one page. The list on it is leads. */}
       <PageBreadcrumb pageTitle="Home" />
 
-      {/* The buttons stay put whichever period is picked: the period sentence
-          sits under this row, not beside the buttons, where its extra line
-          used to push them onto a row of their own. */}
-      <div className="mb-2 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0 flex-1 basis-80">
-          <h1 className="text-2xl font-semibold text-gray-900 dark:text-white/90">
-            {scope === "replied" ? "Everyone who wrote back" : "The whole pipeline"}
-          </h1>
-          <p className="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">
-            {scope === "replied"
-              ? "A real person replying on WhatsApp — even once — makes them a lead, and they are listed here separately from the rest of your contacts."
-              : "Every contact across the six stages, including those who have not replied yet. The AI keeps following these up."}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {/* The working window. First, because it is the control an agent
-              reaches for every morning — and it moves the tiles as well as the
-              list, so it belongs above both rather than inside the table. */}
-          <div
-            role="group"
-            aria-label="Which period to show"
-            className="flex rounded-lg border border-gray-300 p-0.5 dark:border-gray-700"
-          >
-            {LEAD_PERIODS.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => changePeriod(option.value)}
-                aria-pressed={period === option.value}
-                className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                  period === option.value
-                    ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900"
-                    : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          {/* The old /pipeline board, folded in as a scope rather than a page. */}
-          <div
-            role="group"
-            aria-label="Who to show"
-            className="flex rounded-lg border border-gray-300 p-0.5 dark:border-gray-700"
-          >
-            {(
-              [
-                ["replied", "Replied only"],
-                ["all", "Everyone"],
-              ] as Array<[LeadScope, string]>
-            ).map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => changeScope(value)}
-                aria-pressed={scope === value}
-                className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
-                  scope === value
-                    ? "bg-brand-500 text-white"
-                    : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={reload}
-            className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-white/[0.03]"
-          >
-            Refresh
-          </button>
-        </div>
-      </div>
-      {/* Said out loud, because every number below it changed when the button
-          was pressed and a count with no stated window is a count somebody will
-          read as the whole book of business. Height kept for "All time" too, so
-          the tiles don't jump when the period changes. */}
-      <p className="mb-6 min-h-5 text-sm font-medium text-gray-700 dark:text-gray-200">
+      {/* The greeting banner carries the page's controls: who to show and
+          Refresh at the top right, the period at the bottom right. */}
+      <LeadsGreeting
+        topRight={
+          <>
+            {/* The old /pipeline board, folded in as a scope rather than a page. */}
+            <div
+              role="group"
+              aria-label="Who to show"
+              className="flex rounded-lg border border-gray-200 bg-white/90 p-0.5 shadow-sm dark:border-gray-700 dark:bg-gray-900/80"
+            >
+              {(
+                [
+                  ["replied", "Replied only"],
+                  ["all", "Everyone"],
+                ] as Array<[LeadScope, string]>
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => changeScope(value)}
+                  aria-pressed={scope === value}
+                  className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition sm:px-3 ${
+                    scope === value
+                      ? "bg-brand-500 text-white"
+                      : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={reload}
+              className="rounded-lg border border-gray-200 bg-white/90 px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-white dark:border-gray-700 dark:bg-gray-900/80 dark:text-gray-300 dark:hover:bg-gray-900"
+            >
+              Refresh
+            </button>
+          </>
+        }
+        bottomRight={
+          <>
+            {/* The working window. It moves the tiles as well as the list, so it
+                sits above both rather than inside the table. */}
+            <div
+              role="group"
+              aria-label="Which period to show"
+              className="flex rounded-lg border border-gray-200 bg-white/90 p-0.5 shadow-sm dark:border-gray-700 dark:bg-gray-900/80"
+            >
+              {LEAD_PERIODS.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => changePeriod(option.value)}
+                  aria-pressed={period === option.value}
+                  className={`whitespace-nowrap rounded-md px-2.5 py-1.5 text-sm font-medium transition sm:px-3 ${
+                    period === option.value
+                      ? "bg-gray-900 text-white dark:bg-white dark:text-gray-900"
+                      : "text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </>
+        }
+      />
+      {/* Who is listed, and for which period, said out loud: every number below
+          changes with the switches above, and a count with no stated window is
+          a count somebody will read as the whole book of business. */}
+      <p className="mb-6 text-sm text-gray-600 dark:text-gray-300">
+        <span className="font-medium text-gray-800 dark:text-white/90">
+          {scope === "replied" ? "Everyone who wrote back." : "The whole pipeline."}
+        </span>{" "}
+        {scope === "replied"
+          ? "A real person replying on WhatsApp, even once, makes them a lead."
+          : "Every contact across the six stages, including those who have not replied yet."}
         {period !== "all"
-          ? `${periodLabel} — counting everyone who last replied in this period. Customers still waiting for a call are always shown.`
+          ? ` ${periodLabel}: counting everyone who last replied in this period. Customers still waiting for a call are always shown.`
           : null}
       </p>
 
