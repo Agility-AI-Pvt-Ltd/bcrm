@@ -47,11 +47,12 @@ export default function LeadsGreeting({
   const name = user?.first_name?.trim();
 
   return (
-    <section className="relative mb-4 overflow-hidden rounded-2xl border border-violet-100 bg-[#f3e7fd] dark:border-gray-800 dark:bg-gradient-to-r dark:from-violet-950/40 dark:via-gray-900 dark:to-violet-950/40">
+    <section className="relative mb-4 overflow-hidden rounded-2xl border border-violet-100 bg-[#f3e7fd] dark:border-white/10 dark:bg-gradient-to-r dark:from-[#1c1733] dark:to-[#251d45]">
       {/* The picture's left side is plain sky, the same colour as the banner, so
           it sits at full height with no visible seam. On wide screens, where the
           buttons move to the right, it shifts left of them and its right edge
-          fades into the banner. */}
+          fades into the banner. In dark mode the light sky would show as a pale
+          box, so only the building is kept: a soft oval around it fades out. */}
       <Image
         src="/images/home/greeting-building.webp"
         alt=""
@@ -59,7 +60,7 @@ export default function LeadsGreeting({
         width={2000}
         height={667}
         priority
-        className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-auto max-w-none select-none sm:block lg:right-[330px] lg:[mask-image:linear-gradient(to_right,black_78%,transparent)] dark:opacity-30"
+        className="pointer-events-none absolute inset-y-0 right-0 hidden h-full w-auto max-w-none select-none sm:block [mask-image:linear-gradient(to_right,transparent,black_35%)] lg:right-[330px] lg:[mask-image:linear-gradient(to_right,transparent,black_35%,black_78%,transparent)] dark:opacity-55 dark:brightness-90 dark:saturate-125 dark:[mask-image:radial-gradient(ellipse_38%_80%_at_80%_60%,black_45%,transparent_100%)] dark:lg:[mask-image:radial-gradient(ellipse_31%_85%_at_68%_60%,black_40%,transparent_100%)]"
       />
       <div className="relative flex min-h-[170px] flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-stretch lg:justify-between">
         <div className="min-w-0">
