@@ -102,6 +102,8 @@ export type AiCallDetail = {
   summary: string | null;
   /** budget / bhk / locality / move_in / purpose, as the customer said them. */
   requirements: Record<string, string>;
+  /** Anything else the call collected, named by the AI: {"Home loan": "needs one"}. */
+  requirement_details?: Record<string, string>;
   language: string | null;
   /** Which voice agent took the call. Null until the call is dialled. */
   voice_engine?: VoiceEngine | null;
