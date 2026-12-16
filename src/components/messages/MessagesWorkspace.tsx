@@ -174,6 +174,15 @@ export default function MessagesWorkspace() {
     if (conversationFromUrl) void openThread(conversationFromUrl);
   }, [conversationFromUrl, openThread]);
 
+  // With no chat open (and none named in the link), open the first chat in the
+  // list, so the page never lands on an empty "pick a chat" panel. Only when
+  // nothing is open: a refresh or a filter change never switches the chat the
+  // broker is reading.
+  const firstThreadId = page?.items[0]?.conversation_id ?? null;
+  useEffect(() => {
+    if (!activeId && !conversationFromUrl && firstThreadId) void openThread(firstThreadId);
+  }, [activeId, conversationFromUrl, firstThreadId, openThread]);
+
   // While any AI callback on screen is counting down or on the line, re-read the
   // list and the open chat's header so "AI call in 0:00" turns into "Ringing",
   // then "done" or "failed", without the broker pressing Refresh. Quiet reads:
