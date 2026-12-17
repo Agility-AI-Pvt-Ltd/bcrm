@@ -11,7 +11,7 @@ import LandingPage from "@/components/landing/LandingPage";
 export const metadata: Metadata = {
   // `absolute` opts out of the root layout's "%s | EstateFlow" template — the home
   // page should not read "EstateFlow | EstateFlow".
-  title: { absolute: "EstateFlow — Every enquiry answered, on WhatsApp" },
+  title: { absolute: "EstateFlow — WhatsApp AI for real estate teams" },
   description:
     "EstateFlow messages your customer list on WhatsApp, replies in context, scores who is actually interested, and hands you the leads worth calling.",
 };
