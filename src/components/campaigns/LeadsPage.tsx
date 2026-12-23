@@ -50,6 +50,7 @@ import LeadSourcesCard from "@/components/campaigns/LeadSourcesCard";
 import LeadsGreeting from "@/components/campaigns/LeadsGreeting";
 import RecentlyDeletedPanel from "@/components/campaigns/RecentlyDeletedPanel";
 import SummaryCard from "@/components/campaigns/SummaryCard";
+import SendToMyWhatsApp from "@/components/campaigns/SendToMyWhatsApp";
 import CallOutcomePicker, {
   LastCallLine,
   type CallLogInput,
@@ -1069,7 +1070,7 @@ function LeadRow({
           {lead.name || "Unnamed"}
         </button>
         {chat ? (
-          <span className="flex items-center gap-2 text-xs">
+          <span className="flex flex-wrap items-center gap-2 text-xs">
             <a
               href={chat}
               target="_blank"
@@ -1087,6 +1088,7 @@ function LeadRow({
             >
               Call
             </a>
+            <SendToMyWhatsApp lead={lead} />
           </span>
         ) : (
           <p className="text-xs text-gray-500">{lead.phone || lead.email || "—"}</p>

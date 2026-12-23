@@ -26,6 +26,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import CustomerProfileDrawer from "@/components/campaigns/CustomerProfileDrawer";
+import SendToMyWhatsApp from "@/components/campaigns/SendToMyWhatsApp";
 import CallOutcomePicker, { type CallLogInput } from "@/components/campaigns/CallOutcomePicker";
 import Badge from "@/components/ui/badge/Badge";
 import { ApiError } from "@/lib/api";
@@ -428,6 +429,7 @@ function DetailRow({
         {tile === "visits" ? null : (
           <Score score={lead.intent_score} band={lead.interest_band} />
         )}
+        {tile === "waiting" || tile === "needs_call" ? <SendToMyWhatsApp lead={lead} /> : null}
         {(tile === "waiting" && lead.callback_requested_at) ||
         (tile === "needs_call" && lead.needs_call) ? (
           <CallOutcomePicker lead={lead} busy={marking} urgent onLog={onLogCall} />
