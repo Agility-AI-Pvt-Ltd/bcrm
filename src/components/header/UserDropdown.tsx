@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
+import Link, { useLinkStatus } from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { Dropdown } from "../ui/dropdown/Dropdown";
-import { DropdownItem } from "../ui/dropdown/DropdownItem";
 import { logoutAccount } from "@/lib/auth";
 import { useStoredUser } from "@/hooks/useStoredUser";
 import { isAllowedWhenDisabled, isAwaitingVerification } from "@/lib/access";
@@ -17,9 +17,29 @@ const MENU_ITEMS = [
   { href: "/plans", label: "Plans" },
 ] as const;
 
+/** Turns while the clicked page is still on its way, so a slow click shows. */
+function OpeningSpinner() {
+  const { pending } = useLinkStatus();
+  if (!pending) return null;
+  return (
+    <span
+      role="status"
+      aria-label="Opening"
+      className="ml-auto h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-brand-500 dark:border-gray-600 dark:border-t-brand-400"
+    />
+  );
+}
+
 export default function UserDropdown() {
   const router = useRouter();
+  const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  // The menu stays open, with a spinner, until the clicked page appears.
+  const [openedOn, setOpenedOn] = useState(pathname);
+  if (openedOn !== pathname) {
+    setOpenedOn(pathname);
+    setIsOpen(false);
+  }
   // Subscribed, not read once on mount: renaming yourself on /profile has to
   // change this header immediately, without a reload.
   const user = useStoredUser();
@@ -37,11 +57,6 @@ export default function UserDropdown() {
   function closeDropdown() {
     setIsOpen(false);
   }
-
-  const goTo = (href: string) => {
-    closeDropdown();
-    router.push(href);
-  };
 
   const onSignOut = async () => {
     closeDropdown();
@@ -111,12 +126,18 @@ export default function UserDropdown() {
         <ul className="flex flex-col gap-1 border-b border-gray-200 pt-4 pb-3 dark:border-gray-800">
           {menuItems.map((item) => (
             <li key={item.href}>
-              <DropdownItem
-                onItemClick={() => goTo(item.href)}
+              {/* A real link: Next.js fetches the page as soon as the menu
+                  opens, so the click itself has nothing to wait for. */}
+              <Link
+                href={item.href}
+                onClick={() => {
+                  if (item.href === pathname) closeDropdown();
+                }}
                 className="group text-theme-sm flex items-center gap-3 rounded-lg px-3 py-2 font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-white/5 dark:hover:text-gray-300"
               >
                 {item.label}
-              </DropdownItem>
+                <OpeningSpinner />
+              </Link>
             </li>
           ))}
         </ul>
