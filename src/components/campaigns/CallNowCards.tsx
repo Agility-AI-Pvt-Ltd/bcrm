@@ -14,6 +14,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Badge from "@/components/ui/badge/Badge";
 import CallOutcomePicker, { type CallLogInput } from "@/components/campaigns/CallOutcomePicker";
+import SendToMyWhatsApp from "@/components/campaigns/SendToMyWhatsApp";
 import { BAND_LABELS, bandBadgeColor, interestLabel, knownBand } from "@/lib/inbox";
 import { listLeads, type Lead } from "@/lib/outreach";
 
@@ -292,6 +293,9 @@ function CallCard({
           >
             Chat
           </button>
+        </div>
+        <div className="mt-2">
+          <SendToMyWhatsApp lead={lead} variant="wide" />
         </div>
         <div className="mt-2 flex items-center justify-between gap-2 text-xs text-gray-500">
           <span>After the call:</span>

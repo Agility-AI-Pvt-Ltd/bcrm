@@ -275,6 +275,14 @@ export async function logCallOutcome(
   );
 }
 
+/** Send this lead's details to the signed-in agent's own Daily digest number. */
+export async function sendLeadToMyWhatsApp(contactId: string) {
+  return apiFetch<{ contact_id: string; sent_to: string }>(
+    `/api/v1/outreach/leads/${encodeURIComponent(contactId)}/send-to-me`,
+    { method: "POST" },
+  );
+}
+
 export type Lead = {
   id: string;
   name: string;
