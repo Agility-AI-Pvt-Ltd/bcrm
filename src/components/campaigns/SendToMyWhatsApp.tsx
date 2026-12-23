@@ -68,7 +68,11 @@ export default function SendToMyWhatsApp({
           : "Send to my phone";
 
   return (
-    <span className={variant === "wide" ? "block" : "inline-flex flex-col items-start gap-1"}>
+    <span
+      className={variant === "wide" ? "block" : "inline-flex flex-col items-start gap-1"}
+      // Some lists open the customer's profile when a row is clicked.
+      onClick={(event) => event.stopPropagation()}
+    >
       <button
         type="button"
         disabled={state.at === "sending" || state.at === "sent"}
