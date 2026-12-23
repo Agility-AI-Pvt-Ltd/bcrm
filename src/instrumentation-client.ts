@@ -1,5 +1,8 @@
+import { clearPendingPage, startPendingPage } from "@/lib/pendingPage";
+
 /**
- * Rescues page changes that never finish.
+ * Shows at once that a page is on its way (`pendingPage`), and rescues page
+ * changes that never finish.
  *
  * Next.js fetches the next page in the background and puts no time limit on it.
  * When that request stalls (a laptop waking from sleep, a network that dropped
@@ -31,8 +34,11 @@ export function onRouterTransitionStart(href: string, type: "push" | "replace" |
   // already open has nowhere to go.
   if (type === "traverse" || target.origin !== window.location.origin || pageOf(target) === from) {
     stopWaiting();
+    clearPendingPage();
     return;
   }
+
+  startPendingPage(window.location.pathname, target.pathname);
 
   // Clicking the same link again must not push the deadline back.
   if (waiting?.target === target.href) return;
@@ -43,7 +49,11 @@ export function onRouterTransitionStart(href: string, type: "push" | "replace" |
     // The address changes when the new page appears, so an unchanged one means
     // the click is still stuck. Offline, a reload would only lose this page.
     const stuck = pageOf(new URL(window.location.href)) === from;
-    if (!stuck || !navigator.onLine) return;
+    if (!stuck) return;
+    if (!navigator.onLine) {
+      clearPendingPage();
+      return;
+    }
     // Drop the stalled requests first: they hold the browser's connections to
     // this site, and the new page would queue behind them.
     window.stop();

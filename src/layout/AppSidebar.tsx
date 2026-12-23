@@ -24,6 +24,7 @@ import {
   UserCircleIcon,
 } from "../icons/index";
 import { useStoredUser } from "@/hooks/useStoredUser";
+import { usePendingPage } from "@/lib/pendingPage";
 import { canOpen, isAwaitingVerification, NOT_AVAILABLE_HINT } from "@/lib/access";
 
 type NavItem = {
@@ -172,8 +173,10 @@ const navItems: NavItem[] = [
 ];
 
 const AppSidebar: React.FC = () => {
-  const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
+  const { isExpanded, isMobileOpen, isHovered, setIsHovered, toggleMobileSidebar } = useSidebar();
   const pathname = usePathname();
+  // The clicked page lights up in the menu straight away, before it has loaded.
+  const shownPath = usePendingPage(pathname)?.to ?? pathname;
   const storedUser = useStoredUser();
   const awaitingVerification = isAwaitingVerification(storedUser);
   const visibleItems = navItems;
@@ -214,8 +217,8 @@ const AppSidebar: React.FC = () => {
   // there — the user is plainly still in Properties. The trailing slash matters:
   // without it `/lead` would also light up on `/leads`.
   const isActive = useCallback(
-    (path: string) => pathname === path || pathname.startsWith(`${path}/`),
-    [pathname],
+    (path: string) => shownPath === path || shownPath.startsWith(`${path}/`),
+    [shownPath],
   );
 
   const handleSubmenuToggle = (index: number) => {
@@ -392,6 +395,10 @@ const AppSidebar: React.FC = () => {
         lg:translate-x-0`}
       onMouseEnter={() => !isExpanded && setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
+      // On a phone the menu covers the page, so choosing one puts it away.
+      onClick={(event) => {
+        if (isMobileOpen && (event.target as HTMLElement).closest("a")) toggleMobileSidebar();
+      }}
     >
       <div
         className={`py-8 flex  ${
