@@ -429,7 +429,7 @@ function DetailRow({
         {tile === "visits" ? null : (
           <Score score={lead.intent_score} band={lead.interest_band} />
         )}
-        {tile === "waiting" || tile === "needs_call" ? <SendToMyWhatsApp lead={lead} /> : null}
+        <SendToMyWhatsApp lead={lead} />
         {(tile === "waiting" && lead.callback_requested_at) ||
         (tile === "needs_call" && lead.needs_call) ? (
           <CallOutcomePicker lead={lead} busy={marking} urgent onLog={onLogCall} />
