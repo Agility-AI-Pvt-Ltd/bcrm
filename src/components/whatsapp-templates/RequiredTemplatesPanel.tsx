@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { SkeletonRows } from "@/components/common/PageSkeleton";
 import { failureText } from "@/lib/api";
 import {
   getRequiredTemplates,
@@ -100,10 +101,8 @@ export default function RequiredTemplatesPanel({ refreshKey = 0, onChanged, bare
         </>
       )}
 
-      {loading ? (
-        <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">Checking statuses…</p>
-      ) : null}
-      {!loading && !blocked.length ? (
+      {loading ? <SkeletonRows /> : null}
+      {!loading && rows.length && !blocked.length ? (
         <p className="mt-4 rounded-xl bg-success-50 px-3 py-2.5 text-sm text-success-700 dark:bg-success-500/15 dark:text-success-500">
           All {rows.length} templates approved. Every automation can message customers
           and your team.

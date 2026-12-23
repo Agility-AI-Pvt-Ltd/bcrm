@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { SkeletonRows, SkeletonTiles } from "@/components/common/PageSkeleton";
 import { failureText } from "@/lib/api";
 import {
   formatStamp,
@@ -42,6 +43,7 @@ export default function TemplatesPage() {
   const [syncing, setSyncing] = useState(false);
   const [busy, setBusy] = useState("");
   const [open, setOpen] = useState<OrganizationTemplate | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
     try {
@@ -61,6 +63,8 @@ export default function TemplatesPage() {
       setError("");
     } catch (err) {
       setError(failureText(err, "Could not load your WhatsApp templates."));
+    } finally {
+      setLoading(false);
     }
   }, []);
 
@@ -185,7 +189,7 @@ export default function TemplatesPage() {
         {notice ? <p className="mt-3 text-sm text-success-600">{notice}</p> : null}
 
         {summary ? (
-          <dl className="mt-4 grid gap-3 sm:grid-cols-4">
+          <dl className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
             {tiles.map((tile) => (
               <div
                 key={tile.label}
@@ -196,6 +200,8 @@ export default function TemplatesPage() {
               </div>
             ))}
           </dl>
+        ) : loading ? (
+          <SkeletonTiles />
         ) : null}
         <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
           Statuses arrive from Meta by webhook. “Check with Meta” re-reads them, which is
@@ -286,11 +292,13 @@ export default function TemplatesPage() {
               </tbody>
             </table>
           </div>
-        ) : (
+        ) : loading ? (
+          <SkeletonRows rows={6} />
+        ) : summary ? (
           <p className="mt-4 text-sm text-gray-500 dark:text-gray-400">
             Nothing submitted yet. Start with the templates your automations need, above.
           </p>
-        )}
+        ) : null}
       </section>
 
       {unused.length ? (
@@ -411,9 +419,15 @@ function languageLabel(code: string): string {
 /** Which set of the library a starter belongs to, from its name. */
 function libraryGroupKey(entry: CatalogTemplate): string {
   if (entry.name.startsWith("followup_touch_")) return "followup";
-  // The morning digest (with or without buttons) and the AI-call alert go to
-  // agents' own numbers, not to customers.
-  if (entry.name.startsWith("daily_digest") || entry.name === "ai_call_scheduled") return "team";
+  // The morning digest (with or without buttons), the AI-call alert and a lead's
+  // details go to agents' own numbers, not to customers.
+  if (
+    entry.name.startsWith("daily_digest") ||
+    entry.name === "ai_call_scheduled" ||
+    entry.name === "lead_details"
+  ) {
+    return "team";
+  }
   return "customers";
 }
 

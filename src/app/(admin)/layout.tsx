@@ -8,6 +8,7 @@ import DeveloperSessionBanner from "@/components/auth/DeveloperSessionBanner";
 import AppHeader from "@/layout/AppHeader";
 import AppSidebar from "@/layout/AppSidebar";
 import Backdrop from "@/layout/Backdrop";
+import PageArea from "@/layout/PageArea";
 import React from "react";
 
 export default function AdminLayout({
@@ -42,7 +43,9 @@ export default function AdminLayout({
           <ConnectionProblemsBar />
           <AppHeader />
           <div className="mx-auto max-w-(--breakpoint-2xl) p-4 md:p-6">
-            <AgentRouteGuard>{children}</AgentRouteGuard>
+            <PageArea>
+              <AgentRouteGuard>{children}</AgentRouteGuard>
+            </PageArea>
           </div>
         </div>
       </div>
