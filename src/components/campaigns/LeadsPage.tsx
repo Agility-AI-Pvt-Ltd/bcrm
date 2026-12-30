@@ -36,8 +36,9 @@
  * marker, and stay there until a human logs the call. Nothing clears them
  * automatically — the flag stands for a promise made to a person, so only a
  * person can say it was kept. That queue is also the one thing the period does
- * not touch: somebody still owed a call stays listed whatever window is chosen,
- * because an older unreturned call is more urgent, not less.
+ * not touch: somebody still owed a call stays under "Call now" whatever window
+ * is chosen, because an older unreturned call is more urgent, not less. The
+ * tiles' lists and the table follow the period, so they match their counts.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -592,7 +593,7 @@ export default function LeadsPage() {
           ? "A real person replying on WhatsApp, even once, makes them a lead."
           : "Every contact across the six stages, including those who have not replied yet."}
         {period !== "all"
-          ? ` ${periodLabel}: counting everyone who last replied in this period. Customers still waiting for a call are always shown.`
+          ? ` ${periodLabel}: counting everyone who last replied in this period. Customers still waiting for a call are always under Call now.`
           : null}
       </p>
 
